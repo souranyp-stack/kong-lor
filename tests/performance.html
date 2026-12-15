@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Kong Lor · 1080p playback</title>
+  <style>
+    body {
+      background: #101211;
+      color: #efefef;
+    }
+    iframe {
+      border: 0;
+      transform-origin: top left;
+      display: block;
+    }
+  </style>
+  <output></output>
+  <pre>Loading…</pre>
+  <iframe title="Real-time playback"></iframe>
+  <script type="module">
+    const frame = document.querySelector('iframe'),
+      log = document.querySelector('pre')
+    const quality = new URLSearchParams(location.search).get('quality') || 'hero'
+    const ratio = Math.min(devicePixelRatio, quality === 'hero' ? 1.75 : quality === 'mobile' ? 1.2 : 1)
+    frame.width = Math.ceil(1920 / ratio)
+    frame.height = Math.ceil(1080 / ratio)
+    frame.style.transform = 'scale(' + 900 / frame.width + ')'
+    frame.src = '/?stats=1&quality=' + quality
+    await new Promise((resolve) => (frame.onload = resolve))
+    const info = frame.contentDocument.querySelector('#info')
+    const samples = []
+    const report = document.querySelector('output')
+    const frames = []
+    function mark(now) {
+      if (samples.length > 0) frames.push(now)
+      if (!frames.length || now - frames[0] < 15000) {
+        frame.contentWindow.requestAnimationFrame(mark)
+        return
+      }
+      const ms = frames
+        .slice(1)
+        .map((t, i) => t - frames[i])
+        .sort((a, b) => a - b)
+      const quantile = (f) => ms[Math.floor(f * ms.length)].toFixed(1)
+      report.textContent =
+        '15 s after warm-up · ' +
+        ((1000 * ms.length) / (now - frames[0])).toFixed(1) +
+        ' fps average · median ' +
+        quantile(0.5) +
+        ' ms · p95 ' +
+        quantile(0.95) +
+        ' ms'
+    }
+    frame.contentWindow.requestAnimationFrame(mark)
+    new MutationObserver(() => {
+      const row = info.textContent.replace('\n', ' · ')
+      if (!row) return
+      samples.push(row)
+      log.textContent = samples.slice(-6).join('\n')
+    }).observe(info, { childList: true })
+  </script>
+</html>

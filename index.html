@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#171717" />
+    <link rel="icon" href="data:," />
+    <title>KONG LOR — Journey Through the Hidden River</title>
+    <style>
+      body {
+        background: #171717;
+        color: #eee;
+        margin: 0;
+        font:
+          13px/1.6 system-ui,
+          sans-serif;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100dvh;
+      }
+      #status {
+        position: fixed;
+        inset: 45% 8% auto;
+        text-align: center;
+        letter-spacing: 0.08em;
+      }
+      #info {
+        position: fixed;
+        left: 2vw;
+        top: 3vh;
+        background: #111d;
+        padding: 12px 18px;
+        font: 12px/1.6 monospace;
+        white-space: pre;
+      }
+      #info:empty {
+        display: none;
+      }
+      #sound {
+        position: fixed;
+        bottom: max(22px, env(safe-area-inset-bottom));
+        right: max(22px, env(safe-area-inset-right));
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-height: 44px;
+        padding: 0 16px;
+        border: 1px solid #fffa;
+        border-radius: 24px;
+        color: #fffaf0;
+        background: rgb(10 18 15 / 74%);
+        font:
+          500 13px system-ui,
+          sans-serif;
+        letter-spacing: 0.025em;
+        cursor: pointer;
+      }
+      #sound:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 4px;
+      }
+      #sound:hover {
+        background: #0c1917;
+      }
+      #sound[hidden],
+      #sound[aria-pressed='true'] .quiet,
+      #sound[aria-pressed='false'] .waves {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas aria-label="Seated view of a long-tail boat ride through Kong Lor Cave"></canvas>
+    <div id="status" role="status">Loading Kong Lor…</div>
+    <div id="info"></div>
+    <button id="sound" type="button" aria-pressed="false" aria-label="Sound" hidden>
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.7"
+      >
+        <path d="M3 9H7L12 5V19L7 15H3Z" />
+        <path class="quiet" d="M16 10L21 15M21 10L16 15" />
+        <path class="waves" d="M16 9Q19 12 16 15M19 6Q25 12 19 18" />
+      </svg>
+      <span>Sound off</span>
+    </button>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Kong Lor · Boat proofs</title>
+  <style>
+    body {
+      margin: 16px;
+      background: #151614;
+      color: #ddd;
+      font: 14px system-ui;
+    }
+    iframe {
+      border: none;
+      display: block;
+      margin: 12px 0;
+    }
+    button,
+    a {
+      font: inherit;
+      background: #333;
+      color: white;
+      border: 0;
+      border-radius: 4px;
+      padding: 6px 6px;
+      margin: 0 5px 0 0;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    output {
+      margin: 0 10px;
+    }
+  </style>
+  <nav></nav>
+  <iframe width="896" height="504" title="Composition"></iframe>
+  <output>Loading</output
+  ><a hidden>Save still</a>
+  <script type="module">
+    const frame = document.querySelector('iframe'),
+      log = document.querySelector('output'),
+      save = document.querySelector('a')
+    const options = new URLSearchParams(location.search)
+    const hero = options.get('hero') === '1'
+    if (options.has('portrait')) {
+      frame.width = 324
+      frame.height = 576
+    }
+    if (options.has('uhd')) {
+      frame.width = Math.round(3840 / devicePixelRatio)
+      frame.height = Math.round(2160 / devicePixelRatio)
+      frame.style.transformOrigin = 'top left'
+      frame.style.transform = 'scale(' + 896 / frame.width + ')'
+      frame.style.marginBottom = 516 - frame.height + 'px'
+    }
+    frame.src =
+      '/?capture=1' +
+      (options.has('motor')
+        ? '&study=motor'
+        : options.has('shoal')
+          ? '&study=shoal'
+          : options.has('gours')
+            ? '&study=gours'
+            : options.has('bank')
+              ? '&study=bank'
+              : '') +
+      (hero ? '&hero=1' : '&hero=0') +
+      '&quality=' +
+      (options.has('mobile') ? 'mobile' : options.get('quality') || 'hero')
+    await new Promise((done) => (frame.onload = done))
+    const win = frame.contentWindow
+    while (!win.__ride) await new Promise((r) => requestAnimationFrame(r))
+    const canvas = win.document.querySelector('canvas')
+    function render(t) {
+      win.__ride.seek(t)
+      log.textContent =
+        (hero ? 'Guided' : 'Passenger') + ' · ' + t + ' s · ' + canvas.width + ' × ' + canvas.height
+      save.hidden = true
+      canvas.toBlob(
+        (blob) => {
+          URL.revokeObjectURL(save.href)
+          save.href = URL.createObjectURL(blob)
+          save.download =
+            'KongLor-R4b-' +
+            (options.get('quality') || 'hero') +
+            '-' +
+            (options.has('portrait') ? 'portrait-' : '') +
+            (options.has('motor')
+              ? 'motor'
+              : options.has('shoal')
+                ? 'shoal'
+                : options.has('gours')
+                  ? 'gours'
+                  : options.has('bank')
+                    ? 'bank'
+                    : hero
+                      ? 'guided'
+                      : 'seat') +
+            '-' +
+            t +
+            '.jpg'
+          save.hidden = false
+        },
+        'image/jpeg',
+        0.997,
+      )
+    }
+    for (const t of hero
+      ? [0, 4, 5, 6, 7, 7.99, 8, 9, 10, 11, 12, 13, 13.99, 14, 15, 16, 17, 18]
+      : [
+          0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 31, 35, 40,
+          45, 52, 62, 72, 81, 90, 98, 105, 115, 123, 135, 145, 150, 154, 158, 160, 162, 164, 165, 166,
+          167, 168, 169, 170, 171, 173, 174, 175, 177, 180,
+        ]) {
+      const b = document.createElement('button')
+      b.textContent = t + 's'
+      b.onclick = () => render(t)
+      document.querySelector('nav').append(b)
+    }
+    render(
+      options.has('motor') ? 12 : options.has('gours') ? 98 : hero ? 12 : options.has('bank') ? 6 : 0,
+    )
+  </script>
+</html>

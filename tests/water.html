@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Kong Lor · Offscreen desktop checks</title>
+  <style>
+    body {
+      color: #ddd;
+      background: #151614;
+    }
+    iframe {
+      visibility: hidden;
+      position: absolute;
+      left: 0;
+      top: 0;
+    }
+  </style>
+  <pre>Loading desktop scene…</pre>
+  <iframe title="Fixed-time renderer"></iframe>
+  <script type="module">
+    const frame = document.querySelector('iframe'),
+      report = document.querySelector('pre')
+    frame.width = Math.round(1920 / devicePixelRatio)
+    frame.height = Math.round(1080 / devicePixelRatio)
+    frame.src = '/?capture=1&quality=performance'
+    await new Promise((done) => (frame.onload = done))
+    const win = frame.contentWindow
+    while (!win.__ride) await new Promise((done) => requestAnimationFrame(done))
+    const canvas = win.document.querySelector('canvas')
+    const gl = canvas.getContext('webgl2')
+    const pixel = new Uint8Array(4)
+    const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel)
+    report.textContent = 'Desktop capture throughput · ' + canvas.width + ' × ' + canvas.height
+    // No playback or wall clock. Include a GPU fence per batch but exclude compilation.
+    for (const t of [0, 12, 17, 45, 105, 162]) {
+      for (let i = 0; i < 5; i++) win.__ride.seek(t + i / 60)
+      sync()
+      const ms = []
+      for (let n = 0; n < 5; n++) {
+        const start = performance.now()
+        for (let j = 0; j < 12; j++) win.__ride.seek(t + (n * 12 + j) / 60)
+        sync()
+        ms.push((performance.now() - start) / 12)
+        await new Promise((done) => requestAnimationFrame(done))
+      }
+      const fps = 1000 / ms.sort((a, b) => a - b)[2]
+      report.textContent += '\n' + t + ' s · ' + fps.toFixed(1) + ' frames/s median batch'
+    }
+    report.textContent += '\nComplete'
+  </script>
+</html>

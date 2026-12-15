@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Kong Lor · Capture checks</title>
+  <style>
+    body {
+      font: 15px/1.5 system-ui;
+      color: #eee;
+      background: #171717;
+      margin: 2rem;
+    }
+    iframe {
+      border: 0;
+    }
+  </style>
+  <h1>Capture checks</h1>
+  <pre role="status">Loading the boat…</pre>
+  <iframe style="visibility: hidden" width="640" height="360" title="Ride under test"></iframe>
+  <script type="module">
+    const frame = document.querySelector('iframe')
+    const log = document.querySelector('pre')
+    const check = (condition, message) => {
+      if (!condition) throw Error(message)
+    }
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    async function run(debug) {
+      const quality = new URLSearchParams(location.search).get('quality') || 'hero'
+      frame.src = '/?capture=1&quality=' + encodeURIComponent(quality) + (debug ? '&debug=1' : '')
+      await new Promise((resolve) => (frame.onload = resolve))
+      const win = frame.contentWindow
+      const start = performance.now()
+      while (!win.__ride) {
+        check(
+          performance.now() - start < 120000,
+          win.document.querySelector('#status')?.textContent || 'Ride startup timed out',
+        )
+        await nextFrame()
+      }
+      const ride = win.__ride
+      const canvas = win.document.querySelector('canvas')
+      const shot = (time) => {
+        ride.seek(time)
+        return canvas.toDataURL()
+      }
+      check(ride.duration === 180, 'Unexpected duration')
+      for (const [width, height] of [
+        [640, 360],
+        [360, 640],
+      ]) {
+        frame.width = width
+        frame.height = height
+        await nextFrame()
+        await nextFrame()
+        const first = shot(21.125)
+        check(
+          canvas.width === Math.floor(width * win.devicePixelRatio) &&
+            canvas.height === Math.floor(height * win.devicePixelRatio),
+          'Unexpected capture size',
+        )
+        await nextFrame()
+        await nextFrame()
+        check(canvas.toDataURL() === first, 'Capture advanced without seek')
+        const moving = shot(10.5)
+        check(moving !== shot(10.625) && moving === shot(10.5), 'Wake or camera was not repeatable')
+        check(first !== shot(105), 'Frames are identical across different stations')
+        check(first === shot(21.125), 'Backward seek failed to reproduce the same frame')
+        check(
+          shot(-1) === shot(0) && shot(ride.duration + 1) === shot(ride.duration),
+          'Endpoint clamp failed',
+        )
+        log.textContent +=
+          '\nPASS  ' + (debug ? 'Plan' : 'Passenger') + '  ' + canvas.width + ' × ' + canvas.height
+      }
+      ride.seek(debug ? 105 : 155)
+    }
+    try {
+      await run(false)
+      await run(true)
+      log.textContent += '\nCapture checks complete'
+    } catch (error) {
+      log.textContent += '\nFAIL  ' + error.message
+      throw error
+    }
+  </script>
+</html>
